@@ -19,3 +19,7 @@ export function getUsernameByUserID(user_id : number){
     
     return result?.USERNAME;
 }
+
+export function getUserIDByToken(token : string){
+    
+}

@@ -16,6 +16,7 @@ type Room ={
 }
 
 export function getRooms(request : Request, response: Response){
+    //expects nothing
     const returnMessage : RoomReturnMessage = {
         success: false,
         message: "idfk what happened, LMFAO",
@@ -38,6 +39,7 @@ export function getRooms(request : Request, response: Response){
 };
 
 export function registerNewRoom(request : Request, response: Response){
+    //expects the room name
     const returnMessage : RoomReturnMessage = {
         success: false,
         message: "idfk what happened, LMFAO",
@@ -63,6 +65,7 @@ export function registerNewRoom(request : Request, response: Response){
 };
 
 export function deleteRoom(request : Request, response: Response){
+    //expects nothing
     const returnMessage : RoomReturnMessage = {
         success: false,
         message: "idfk what happened, LMFAO",

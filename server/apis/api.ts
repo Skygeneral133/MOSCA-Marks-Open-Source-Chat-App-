@@ -33,7 +33,7 @@ function isMember(req: Request, res: Response, next: NextFunction){
         const user_id = req.user_id as number;
         const channel_id = Number(req.params.channel_id); 
 
-        if (isMemberOfChannel(user_id, channel_id)){
+        if (!isMemberOfChannel(user_id, channel_id)){
             returnMessage.code = 401
             returnMessage.message = "You aren't Authorized"
             return res.status(returnMessage.code).json(returnMessage);
@@ -57,7 +57,7 @@ function isAdmin(req: Request, res: Response, next: NextFunction){
     try {
         const user_id = req.user_id as number;
         const channel_id = Number(req.params.channel_id); 
-        if (isAdminOfChannel(user_id, channel_id)){
+        if (!isAdminOfChannel(user_id, channel_id)){
             returnMessage.code = 401
             returnMessage.message = "You aren't Authorized"
             return res.status(returnMessage.code).json(returnMessage);
@@ -87,8 +87,8 @@ export function bindApis(app : Express) {
     //authorized user area
     app.post("/channels/:channel_id/user", isMember, addNewMemberToChannel)
     app.get("/channels/:channel_id/rooms", isMember, getRooms);
-    app.get("/channels/:channel_id/:rooms/messages", isMember, getChatMessages);
-    app.post("/channels/:channel_id/:rooms/messages", isMember, postNewMessage);
+    app.get("/channels/:channel_id/:room_id/messages", isMember, getChatMessages);
+    app.post("/channels/:channel_id/:room_id/messages", isMember, postNewMessage);
     
     //admin commands
     app.post("/channels/:channel_id/rooms", isMember , isAdmin, registerNewRoom);

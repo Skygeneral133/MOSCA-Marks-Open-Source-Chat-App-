@@ -1,22 +1,28 @@
+import { server } from "./commonImports";
+
 type Channel = {
     CHANNEL_ID: number;
     CHANNEL_NAME: string;
 };
 
-const tempRoomID = 9999;
-const testChannels = {
-    channelList : [
-        {CHANNEL_ID: 1, CHANNEL_NAME: "BOB"},
-        {CHANNEL_ID: 2, CHANNEL_NAME: "BOB2"},
-        {CHANNEL_ID: 3, CHANNEL_NAME: "BOB3"},
-        {CHANNEL_ID: 4, CHANNEL_NAME: "BOB4"}
-    ]};
-let selectedChannelID: number | null = null;
+let channelList = [] as Channel[];
+export let selectedChannelID: number | null = null;
 
-export function retrieveAvaliableChannels(){
+export async function retrieveAvaliableChannels(){
     const container = document.getElementById("channel-list") as HTMLElement;
-//api call here
-    testChannels.channelList.forEach(element => {
+    //api call here
+    const res = await fetch(server + "/channels", {
+        method : "GET",
+        credentials : "include",
+        headers : {"Content-Type" : "application/json"}
+    })
+    const data = await res.json();
+    if (data.channelList == undefined){
+        return;
+    };
+    channelList = data.channelList;
+    console.log(data)
+    channelList.forEach(element => {
         makeChannelButton(element, container);
     });
 };
@@ -39,8 +45,17 @@ function makeChannelButton(channel : Channel, container : HTMLElement){
     })
 
     container.appendChild(div)
-}
+};
 
-function joinChannel(){
-//api call here to retrieve number of rooms
+export async function makeChannel(channelName : string){
+    //api call here
+    const res = await fetch(server + "/channels", {
+        method : "POST",
+        credentials : "include",
+        body: JSON.stringify({channelName : channelName}),
+        headers : {"Content-Type" : "application/json"}
+    });
+    const data = await res.json();
+    console.log(data)
+    return data.success
 };

@@ -1,6 +1,19 @@
+import { server } from "./commonImports";
 export async function register(username : string, password : string){
-    console.log("Login Clicked")
-    return true
+    const res = await fetch(server + "/user/new", {
+        method : "POST",
+        body : JSON.stringify({username: username, password: password}),
+        credentials : "include",
+        headers : {"Content-Type" : "application/json"}
+    })
+    const data = await res.json();
+    if (data.success == false){
+        displayErrorMessage()
+        return false;
+    }
+    else{
+        return data.success;   
+    }
 };
 
 function displayErrorMessage() {
@@ -8,3 +21,4 @@ function displayErrorMessage() {
     errorMessage.hidden = false;
 };
 
+// app.post("/user/new", authLimiter, registerNewUser);

@@ -1,6 +1,19 @@
+import { server } from "./commonImports";
+
 export async function login(username : string, password : string){
-    console.log("Login Clicked")
-    return true
+    const stayLogged = document.getElementById("stay-login") as HTMLInputElement;
+    const res = await fetch(server + "/user/login", {
+        method : "POST",
+        body : JSON.stringify({username: username, password: password, stayLogged : stayLogged.checked}),
+        credentials : "include",
+        headers : {"Content-Type" : "application/json"}
+    })
+    const data = await res.json();
+    if (data.success == false){
+        displayErrorMessage();
+        return false;
+    }
+    return data.success;
 };
 
 function displayErrorMessage() {
@@ -17,4 +30,6 @@ export function showPassword() {
         password.type = "text";
     };
 };
+
+// app.post("/user/login", authLimiter, loginUser);
 

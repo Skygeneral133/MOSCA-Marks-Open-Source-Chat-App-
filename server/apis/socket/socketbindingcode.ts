@@ -5,6 +5,7 @@ import { getRoomParentChannel } from "../roomApis";
 import { getUserIDbyUsername, getUsernameByUserID } from "../userApis";
 import { db } from "../../server";
 import { time } from "node:console";
+import { ok } from "node:assert";
 
 type socketNext = (error?: Error) => void;
 type Message ={
@@ -22,7 +23,8 @@ export function bindSockets(socket:Socket){
 
     socket.on("leaveRoom", (channel_id, room_id) => leaveRoom(socket, channel_id, room_id));
 
-    socket.on("sendChatMessage", (channel_id, room_id, message) => sendMessage(socket, room_id, message))
+    socket.on("newMessage", (room_id, message, callback) => sendMessage(socket, room_id, message, callback))
+
 }
 
 function joinRoom(socket: Socket, channel_id : number, room_id : number){
@@ -43,7 +45,8 @@ function leaveRoom(socket: Socket, channel_id : number, room_id : number){
     socket.leave(strID)
 };
 
-function sendMessage(socket: Socket, room_id : number, message : Message ){
+function sendMessage(socket: Socket, room_id : number, message : Message , callback : (success : string) => void) {
+
     if (!isMemberOfChannel(socket.data.user_id, getRoomParentChannel(room_id))){
         return new Error("Not Authorized")
     }
@@ -64,16 +67,17 @@ function sendMessage(socket: Socket, room_id : number, message : Message ){
 
     try{
         const statement = db.prepare(`
-            INSERT INTO MESSAGES (ROOM_ID, SENDER, CONTENT, TIMESTAMP) VALUES ?,?,?,?;
+            INSERT INTO MESSAGES (ROOM_ID, SENDER, CONTENT, TIMESTAMP) VALUES (?,?,?,?);
             `)
 
         statement.run(room_id, socket.data.user_id, message.content, timestamp);
     }
     catch (error){
+        callback("Fuck you");
         console.error(error);
         return;
     }
-
+    callback("ok")
     socket.nsp.to(strID).emit("newMessage", returnMessage);
 };
 

@@ -20,6 +20,7 @@ type user = {
 
 
 export async function registerNewUser(request: Request, response :Response){
+    // needs a username and password in req body
     const returnMessage : loginReturnMessage = {
         success : false ,
         message : "idfk what happened I'm ngl LMAOOOO",
@@ -57,6 +58,7 @@ export async function registerNewUser(request: Request, response :Response){
 };
 
 export async function loginUser(request: Request, response :Response){
+    // needs a username and password in req body and stayLogged bool in req body
     const returnMessage : loginReturnMessage = {
         success : false ,
         message : "idfk what happened I'm ngl LMAOOOO",
@@ -107,8 +109,6 @@ export async function loginUser(request: Request, response :Response){
             returnMessage.message = "Wrong Username or Password"
             returnMessage.code = 401
         }
-
-
     }
     catch (error: any){
         console.error(error);

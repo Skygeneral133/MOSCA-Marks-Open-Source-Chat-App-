@@ -3,8 +3,8 @@ import { routes } from "./scripts/routes";
 import "doodle.css/doodle.css";
 import "./style.css";
 import { register } from "./scripts/register";
-import { retrieveAvaliableChannels } from "./scripts/channel";
-import { enterMessage, populateMessages, populateRoomSelect } from "./scripts/chat";
+import { makeChannel, retrieveAvaliableChannels, selectedChannelID } from "./scripts/channel";
+import { addNewMemberToChannel, addNewRoom, enterMessage, getNewMessages, populateRoomSelect } from "./scripts/chat";
 
 //Takes in a route, must be a string thats in the dictionary of routes.ts
 async function routeFunc(route: string, registerHistory=true) {
@@ -49,9 +49,54 @@ async function handleRegisterSubmission(event : SubmitEvent){
     };
 };
 
-function gotoChat(){
+async function handleChannelMakeSubmission(event : SubmitEvent){
+    event.preventDefault();
+    const form = event.currentTarget as HTMLFormElement
+    const data = new FormData(form);
+    const channelName : string = data.get("channel-name") as string
+    const success = await makeChannel(channelName);
+    if (success){
+        routeFunc("/channels");
+    };
+};
+
+async function handleMemberMakeSubmission(event : SubmitEvent){
+    event.preventDefault();
+    const form = event.currentTarget as HTMLFormElement
+    const data = new FormData(form);
+    const memberName : string = data.get("member-name") as string
+    const success = await addNewMemberToChannel(memberName);
+    if (success){
+        routeFunc("/chats");
+    }
+};
+
+async function handleRoomMakeSubmission(event : SubmitEvent){
+    event.preventDefault();
+    const form = event.currentTarget as HTMLFormElement
+    const data = new FormData(form);
+    const roomName : string = data.get("room-name") as string
+    const success = await addNewRoom(roomName);
+    if (success){
+        routeFunc("/chats");
+    }
+};
+
+function gotoChat(){    
     routeFunc("/chats");
 }
+
+function gotoNewChannel(){
+    routeFunc("/channels/new");
+};
+
+function gotoNewRoom(){
+    routeToo("/rooms/new");
+};
+
+function gotoNewMember(){
+    routeToo("/channels/member/new");
+};
 
 function routeToo(pageLoc:string){
     switch (pageLoc){
@@ -66,24 +111,53 @@ function routeToo(pageLoc:string){
             registerButton.addEventListener("click", gotoRegister);
             break;
         }
+
         case "/channels":{
             retrieveAvaliableChannels();
             const joinChannelButton = document.getElementById("join-channel-button") as HTMLButtonElement;
             joinChannelButton.addEventListener("click", gotoChat)
+            const makeChannelButton = document.getElementById("new-channel-button") as HTMLButtonElement;
+            makeChannelButton.addEventListener("click", gotoNewChannel)
             break;
         }
+
         case "/chats":{
-            populateRoomSelect()
-            populateMessages()
+            populateRoomSelect(selectedChannelID as number)
+            getNewMessages(selectedChannelID as number)
+            const chatInput = document.getElementById("chat-text-input") as HTMLInputElement;
             const enterMessageButton = document.getElementById("send-message-button")
-            enterMessageButton?.addEventListener("click", () => enterMessage(1,"test"));
+            enterMessageButton?.addEventListener("click", () => enterMessage(1, chatInput.value));
+            const addNewMemberButton = document.getElementById("add-new-member");
+            addNewMemberButton?.addEventListener("click", gotoNewMember)
+            const addNewRoomButton = document.getElementById("add-new-room");
+            addNewRoomButton?.addEventListener("click", gotoNewRoom)
             break;
         }
+
         case "/register":{
             const registerForm =  document.getElementById("register-form") as HTMLFormElement;
             registerForm.addEventListener("submit", handleRegisterSubmission);
             break;
         }
+
+        case "/channels/new":{
+            const registerForm =  document.getElementById("channel-form") as HTMLFormElement;
+            registerForm.addEventListener("submit", handleChannelMakeSubmission);
+            break;
+        }
+
+        case "/rooms/new":{
+            const registerForm =  document.getElementById("room-form") as HTMLFormElement;
+            registerForm.addEventListener("submit", handleRoomMakeSubmission);
+            break;
+        }
+
+        case "/channels/member/new":{
+            const registerForm =  document.getElementById("member-form") as HTMLFormElement;
+            registerForm.addEventListener("submit", handleMemberMakeSubmission);
+            break;
+        }
+        
         default:{
             break;
         }
@@ -92,3 +166,4 @@ function routeToo(pageLoc:string){
 
 window.addEventListener("popstate", () => {routeFunc(window.location.pathname, false);});
 await routeFunc(window.location.pathname, false);
+

@@ -15,6 +15,7 @@ type Channel = {
 };
 
 export function getChannels(request : Request, response: Response){
+    //expects  nothing
     const returnMessage : ChannelReturnMessage ={
         success: false,
         message: "idfk what happened, LMFAO",
@@ -43,6 +44,7 @@ export function getChannels(request : Request, response: Response){
 };
 
 export function registerNewChannel(request : Request, response: Response){
+    // expects channel name
     const returnMessage : ChannelReturnMessage = {
         success: false,
         message: "idfk what happened, LMFAO",
@@ -53,7 +55,7 @@ export function registerNewChannel(request : Request, response: Response){
     try {
         const statement = db.prepare(`
         INSERT INTO CHANNELS (channel_name, channel_admin)
-        VALUES (?)
+        VALUES (?,?)
         `);
 
         const statement2 = db.prepare(`
