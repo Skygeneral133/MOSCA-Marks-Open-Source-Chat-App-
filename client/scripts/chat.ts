@@ -3,7 +3,6 @@ import { server, socket } from "./commonImports";
 
 let curOffset = 0;
 let curRoomID = 0;
-let ready = false;
 let messages = [] as chatMessage[];
 
 type chatMessage = {
@@ -19,16 +18,19 @@ type Room ={
     roomName : string
 };
 
-export function enterMessage(senderid: number, message: string) {
+export function enterMessage(message: string) {
     // app.post("/channels/:channel_id/:rooms/messages", isMember, postNewMessage);
     const container = document.getElementById("error-space") as HTMLElement;
     if (message.length > 1000){
         displayErrorMessage(container, 413);     
-    }
+        return;
+    };
     if (message.includes("Mark") && message.includes("short")){
         displayErrorMessage(container, 418);
-    }
-    socket.emit("sentMessage", message)
+        return;
+    };
+    // socket.on("newMessage", (room_id, message, callback) => sendMessage(socket, room_id, message, callback))
+    socket.emit("newMessage", curRoomID, message, logStuff);
 };
 
 export function displayErrorMessage(container : HTMLElement, errorCode : number){
@@ -43,6 +45,8 @@ export function displayErrorMessage(container : HTMLElement, errorCode : number)
         };
     };
 };
+
+
 
 export async function populateRoomSelect(channel_id : number){
     // app.get("/channels/:channel_id/rooms", isMember, getRooms);
@@ -60,24 +64,21 @@ export async function populateRoomSelect(channel_id : number){
         option.value = String(room.roomid);
         option.textContent = String(room.roomName);
         roomSelector.appendChild(option);
-    }
+    };
 };
 
-export async function getNewMessages(channel_id : number, room_id? : number){
+export async function getNewMessages(channel_id : number, room_id : number){
     let newMessages: chatMessage[] = [];
-    if (!room_id == undefined){
         // app.get("/channels/:channel_id/:rooms/messages", isMember, getChatMessages);
-        const res = await fetch(server + "/channels/" + channel_id + "/" + room_id + "/messages", {
-            method : "GET",
-            credentials : "include",
-            headers : {"Content-Type" : "application/json"}
-        });
-        const data = await res.json();
-        console.log(data);
-        newMessages = data.chatList as chatMessage[];
-    };
-
-    messages.concat(newMessages.reverse()) as chatMessage[];
+    const res = await fetch(server + "/channels/" + channel_id + "/" + room_id + "/messages", {
+        method : "GET",
+        credentials : "include",
+        headers : {"Content-Type" : "application/json"}
+    });
+    const data = await res.json();
+    console.log(data);
+    newMessages = data.chatList as chatMessage[];
+    messages = messages.concat(newMessages.reverse()) as chatMessage[];
     curOffset = newMessages[newMessages.length-1].message_id;
     const container = document.getElementById("content-area");
     newMessages.forEach(element => {
@@ -85,20 +86,25 @@ export async function getNewMessages(channel_id : number, room_id? : number){
     });
 };
 
-export function changeRoom(newRoom_id : number){
+export async function changeRoom(newRoom_id : number){
+    await socket.emitWithAck("leaveRoom", selectedChannelID, curRoomID)
+    // socket.on("leaveRoom", (channel_id, room_id, callback) => leaveRoom(socket, channel_id, room_id, callback));
     curRoomID = newRoom_id;
     curOffset = 0;
     clearMessages();
+    // socket.on("joinroom", (channel_id, room_id, callback) => joinRoom(socket, channel_id, room_id, callback));
+    await socket.emitWithAck("joinRoom", selectedChannelID, curRoomID);
     if (selectedChannelID){
         getNewMessages(selectedChannelID, newRoom_id);
-    }
-    
+    };
 };
 
 function clearMessages(){
     messages = [];
-    if (selectedChannelID){
-        getNewMessages(selectedChannelID);
+    const container = document.getElementById("content-area");
+
+    if (container) {
+        container.replaceChildren();
     }
 };
 
@@ -152,11 +158,12 @@ export async function addNewRoom(roomName: string){
     return data.success;
 }
 
+function logStuff(message : string){
+    console.log(message)
+}
+
 // app.delete("/channels/:channel_id/:room_id", isMember, isAdmin, deleteRoom);
 // app.delete("/channels/:channel_id", isMember, isAdmin, deleteChannel);
 // app.delete("/channels/:channel_id/user", isMember, isAdmin, removeMemberFromChannel);
-    // socket.on("joinroom", (channel_id, room_id) => joinRoom(socket, channel_id, room_id));
 
-    // socket.on("leaveRoom", (channel_id, room_id) => leaveRoom(socket, channel_id, room_id));
 
-    // socket.on("newMessage", (room_id, message, callback) => sendMessage(socket, room_id, message, callback))

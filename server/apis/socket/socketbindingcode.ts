@@ -19,29 +19,29 @@ type MessageExposed = {
 }
 
 export function bindSockets(socket:Socket){
-    socket.on("joinroom", (channel_id, room_id) => joinRoom(socket, channel_id, room_id));
+    socket.on("joinRoom", (channel_id, room_id, callback) => joinRoom(socket, channel_id, room_id, callback));
 
-    socket.on("leaveRoom", (channel_id, room_id) => leaveRoom(socket, channel_id, room_id));
+    socket.on("leaveRoom", (channel_id, room_id, callback) => leaveRoom(socket, channel_id, room_id, callback));
 
     socket.on("newMessage", (room_id, message, callback) => sendMessage(socket, room_id, message, callback))
 
 }
 
-function joinRoom(socket: Socket, channel_id : number, room_id : number){
+function joinRoom(socket: Socket, channel_id : number, room_id : number, callback : (success : string) => void){
     if (!isMemberOfChannel(socket.data.user_id, channel_id)){
         return new Error("Not Authorized")
     }
     const strID = `${room_id}`;
-
+    callback("Joined Room");
     socket.join(strID);
 };
 
-function leaveRoom(socket: Socket, channel_id : number, room_id : number){
+function leaveRoom(socket: Socket, channel_id : number, room_id : number, callback : (success : string) => void){
     if (!isMemberOfChannel(socket.data.user_id, channel_id)){
         return new Error("Not Authorized")
     }
     const strID = `${room_id}`;
-
+    callback("Left Room");
     socket.leave(strID)
 };
 

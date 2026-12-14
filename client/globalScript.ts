@@ -4,7 +4,7 @@ import "doodle.css/doodle.css";
 import "./style.css";
 import { register } from "./scripts/register";
 import { makeChannel, retrieveAvaliableChannels, selectedChannelID } from "./scripts/channel";
-import { addNewMemberToChannel, addNewRoom, enterMessage, getNewMessages, populateRoomSelect } from "./scripts/chat";
+import { addNewMemberToChannel, addNewRoom, changeRoom, enterMessage, getNewMessages, populateRoomSelect } from "./scripts/chat";
 
 //Takes in a route, must be a string thats in the dictionary of routes.ts
 async function routeFunc(route: string, registerHistory=true) {
@@ -82,6 +82,18 @@ async function handleRoomMakeSubmission(event : SubmitEvent){
     }
 };
 
+async function handleChangeRoom(event : Event){
+    const selectedvalue = Number((event.target as HTMLSelectElement).value);
+    changeRoom(selectedvalue);
+};
+
+async function handleEnterKey(chatInput : HTMLInputElement, event : KeyboardEvent){
+    if (event.key == "Enter" && !event.shiftKey){
+        event.preventDefault();
+        enterMessage(chatInput.value);
+    }
+}
+
 function gotoChat(){    
     routeFunc("/chats");
 }
@@ -123,14 +135,21 @@ function routeToo(pageLoc:string){
 
         case "/chats":{
             populateRoomSelect(selectedChannelID as number)
-            getNewMessages(selectedChannelID as number)
             const chatInput = document.getElementById("chat-text-input") as HTMLInputElement;
-            const enterMessageButton = document.getElementById("send-message-button")
-            enterMessageButton?.addEventListener("click", () => enterMessage(1, chatInput.value));
-            const addNewMemberButton = document.getElementById("add-new-member");
+
+            const enterMessageButton = document.getElementById("send-message-button") as HTMLButtonElement;
+            enterMessageButton?.addEventListener("click", () => enterMessage(chatInput.value));
+
+            const addNewMemberButton = document.getElementById("add-new-member") as HTMLButtonElement;
             addNewMemberButton?.addEventListener("click", gotoNewMember)
-            const addNewRoomButton = document.getElementById("add-new-room");
+
+            const addNewRoomButton = document.getElementById("add-new-room") as HTMLButtonElement;
             addNewRoomButton?.addEventListener("click", gotoNewRoom)
+
+            const roomSelect = document.getElementById("room-select") as HTMLSelectElement;
+            roomSelect.addEventListener("change", handleChangeRoom);
+
+            chatInput.addEventListener("keydown", (event: KeyboardEvent) =>{handleEnterKey(chatInput, event)})
             break;
         }
 
