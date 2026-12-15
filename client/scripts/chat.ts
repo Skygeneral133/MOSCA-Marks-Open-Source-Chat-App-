@@ -1,4 +1,4 @@
-import { selectedChannelID } from "./channel";
+import { Channel, currentChannel } from "./channel";
 import { server, socket } from "./commonImports";
 
 let curOffset = 0;
@@ -14,11 +14,12 @@ type chatMessage = {
 
 type Room ={
     parent_channel : number,
-    roomid : number,
-    roomName : string
+    room_id : number,
+    room_name : string
 };
 
 export function enterMessage(message: string) {
+    console.log("new message has been entered")
     // app.post("/channels/:channel_id/:rooms/messages", isMember, postNewMessage);
     const container = document.getElementById("error-space") as HTMLElement;
     if (message.length > 1000){
@@ -61,13 +62,20 @@ export async function populateRoomSelect(channel_id : number){
     const roomSelector = document.getElementById("room-select") as HTMLSelectElement;
     for (const room of rooms){
         const option = document.createElement("option");
-        option.value = String(room.roomid);
-        option.textContent = String(room.roomName);
+        option.value = String(room.room_id);
+        option.textContent = String(room.room_name);
         roomSelector.appendChild(option);
     };
+    // Automatically join the first room
+    if (rooms.length > 0 && currentChannel != null) {
+        roomSelector.value = String(rooms[0].room_id);
+
+        await changeRoom(rooms[0].room_id, currentChannel);
+    }
 };
 
 export async function getNewMessages(channel_id : number, room_id : number){
+    console.log("get new emssages has been run")
     let newMessages: chatMessage[] = [];
         // app.get("/channels/:channel_id/:rooms/messages", isMember, getChatMessages);
     const res = await fetch(server + "/channels/" + channel_id + "/" + room_id + "/messages", {
@@ -86,16 +94,17 @@ export async function getNewMessages(channel_id : number, room_id : number){
     });
 };
 
-export async function changeRoom(newRoom_id : number){
-    await socket.emitWithAck("leaveRoom", selectedChannelID, curRoomID)
+export async function changeRoom(newRoom_id : number, currentChannel : Channel){
+    console.log(`changeroom has been run, connected to ${newRoom_id}`)
+    await socket.emitWithAck("leaveRoom", currentChannel.channel_id, curRoomID)
     // socket.on("leaveRoom", (channel_id, room_id, callback) => leaveRoom(socket, channel_id, room_id, callback));
     curRoomID = newRoom_id;
     curOffset = 0;
     clearMessages();
     // socket.on("joinroom", (channel_id, room_id, callback) => joinRoom(socket, channel_id, room_id, callback));
-    await socket.emitWithAck("joinRoom", selectedChannelID, curRoomID);
-    if (selectedChannelID){
-        getNewMessages(selectedChannelID, newRoom_id);
+    await socket.emitWithAck("joinRoom", currentChannel.channel_id, curRoomID);
+    if (currentChannel.channel_id){
+        await getNewMessages(currentChannel.channel_id, newRoom_id);
     };
 };
 
@@ -133,8 +142,8 @@ function makeMessageElement(message: chatMessage) {
     return messageElement;
 };
 
-export async function addNewMemberToChannel(username: string){
-    const res = await fetch(server + "/channels/" + selectedChannelID + "/user", {
+export async function addNewMemberToChannel(username: string, currentChannel : Channel){
+    const res = await fetch(server + "/channels/" + currentChannel.channel_id + "/user", {
     method : "POST",
     credentials : "include",
     body: JSON.stringify({username : username}),
@@ -145,9 +154,10 @@ export async function addNewMemberToChannel(username: string){
     return data.success;
 }
 
-export async function addNewRoom(roomName: string){
+export async function addNewRoom(roomName: string, currentChannel : Channel){
+    console.log(currentChannel);
     // app.post("/channels/:channel_id/rooms", isMember , isAdmin, registerNewRoom);
-    const res = await fetch(server + "/channels/" + selectedChannelID + "/rooms", {
+    const res = await fetch(server + "/channels/" + currentChannel.channel_id + "/rooms", {
     method : "POST",
     credentials : "include",
     body: JSON.stringify({room_name : roomName}),

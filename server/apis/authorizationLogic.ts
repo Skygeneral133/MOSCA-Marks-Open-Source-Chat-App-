@@ -40,8 +40,8 @@ export function isAdminOfChannel(user_id : number, channel_id: number){
     try {
         const statement = db.prepare(`
             SELECT *
-            FROM CHANNEL_MEMBERS
-            WHERE ADMIN_ID = ? AND CHANNEL_ID = ?
+            FROM CHANNELS
+            WHERE channel_admin = ? AND CHANNEL_ID = ?
         `)
 
         const data = statement.get(user_id, channel_id);

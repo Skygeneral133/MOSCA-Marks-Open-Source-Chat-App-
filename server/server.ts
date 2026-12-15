@@ -5,6 +5,7 @@ import Database from "better-sqlite3";
 import cookieParser from "cookie-parser";
 import { bindApis } from "./apis/api";
 import { authUserSocket, bindSockets } from "./apis/socket/socketbindingcode";
+import cors from "cors";
 
 //initialize database
 export const db = new Database("./database/mosca.db");
@@ -13,6 +14,8 @@ db.pragma("foreign_keys = ON");
 
 //intialize express server
 const app = express();
+app.use(cors({origin : ['http://localhost:5173'],
+        credentials : true}))
 app.use(cookieParser());
 app.use(express.json())
 bindApis(app)
@@ -21,7 +24,7 @@ bindApis(app)
 const server = createServer(app);
 const io = new Server(server , {
     cors: {
-        origin : ['http://localhost:8080'],
+        origin : ['http://localhost:5173'],
         credentials : true,
     }
 });

@@ -7,8 +7,8 @@ CREATE TABLE IF NOT EXISTS USERS(
 
 CREATE TABLE IF NOT EXISTS CHANNELS(
     channel_id INTEGER PRIMARY KEY AUTOINCREMENT,
-    channel_name TEXT NOT NULL UNIQUE
-    channel_admin integer NOT NULL
+    channel_name TEXT NOT NULL UNIQUE,
+    channel_admin integer NOT NULL,
     FOREIGN KEY (channel_admin) references users(user_id)
 );
 

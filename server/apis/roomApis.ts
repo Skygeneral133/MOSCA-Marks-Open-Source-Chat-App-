@@ -15,7 +15,7 @@ type Room ={
     roomName : Text
 }
 
-export function getRooms(request : Request, response: Response){
+export async function getRooms(request : Request, response: Response){
     //expects nothing
     const returnMessage : RoomReturnMessage = {
         success: false,
@@ -25,7 +25,7 @@ export function getRooms(request : Request, response: Response){
     };
     try{
         const statement = db.prepare(`SELECT * FROM ROOMS WHERE PARENT_CHANNEL = ?`);
-        const roomList = statement.all(request.params.channelid) as Room[];
+        const roomList = await statement.all(request.params.channel_id) as Room[];
         returnMessage.success = true
         returnMessage.message = `Retrieved RoomList of length ${roomList.length}`
         returnMessage.code = 200;
@@ -38,7 +38,7 @@ export function getRooms(request : Request, response: Response){
     response.status(returnMessage.code).json(returnMessage)
 };
 
-export function registerNewRoom(request : Request, response: Response){
+export async function registerNewRoom(request : Request, response: Response){
     //expects the room name
     const returnMessage : RoomReturnMessage = {
         success: false,
@@ -52,7 +52,7 @@ export function registerNewRoom(request : Request, response: Response){
             VALUES (?, ?)
             `);
 
-        statement.run(request.params.channel_id, request.body.room_name);
+        await statement.run(request.params.channel_id, request.body.room_name);
         returnMessage.success = true
         returnMessage.message = `Successfully inserted new room`
         returnMessage.code = 200;
@@ -64,7 +64,7 @@ export function registerNewRoom(request : Request, response: Response){
     response.status(returnMessage.code).json(returnMessage)
 };
 
-export function deleteRoom(request : Request, response: Response){
+export async function deleteRoom(request : Request, response: Response){
     //expects nothing
     const returnMessage : RoomReturnMessage = {
         success: false,
@@ -77,7 +77,7 @@ export function deleteRoom(request : Request, response: Response){
             DELETE FROM ROOMS WHERE ROOM_NAME = ? AND PARENT_CHANNEL = ?
             `);
 
-        statement.run(request.params.room_id, request.params.channel_id);
+        await statement.run(request.params.room_id, request.params.channel_id);
         returnMessage.success = true
         returnMessage.message = `Successfully deleted that pos room`
         returnMessage.code = 200;

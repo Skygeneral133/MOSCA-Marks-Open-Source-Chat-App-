@@ -3,8 +3,9 @@ import { routes } from "./scripts/routes";
 import "doodle.css/doodle.css";
 import "./style.css";
 import { register } from "./scripts/register";
-import { makeChannel, retrieveAvaliableChannels, selectedChannelID } from "./scripts/channel";
+import { currentChannel, makeChannel, retrieveAvaliableChannels } from "./scripts/channel";
 import { addNewMemberToChannel, addNewRoom, changeRoom, enterMessage, getNewMessages, populateRoomSelect } from "./scripts/chat";
+
 
 //Takes in a route, must be a string thats in the dictionary of routes.ts
 async function routeFunc(route: string, registerHistory=true) {
@@ -18,7 +19,7 @@ async function routeFunc(route: string, registerHistory=true) {
     const html = await response.text();
     const mainPage = document.getElementById("main-content") as HTMLElement;
     mainPage.innerHTML = html;
-    routeToo(route);
+    await routeToo(route);
 };
 
 function gotoRegister(){
@@ -65,9 +66,11 @@ async function handleMemberMakeSubmission(event : SubmitEvent){
     const form = event.currentTarget as HTMLFormElement
     const data = new FormData(form);
     const memberName : string = data.get("member-name") as string
-    const success = await addNewMemberToChannel(memberName);
-    if (success){
-        routeFunc("/chats");
+    if (currentChannel != null){
+        const success = await addNewMemberToChannel(memberName, currentChannel);
+        if (success){
+            routeFunc("/chats");
+        }
     }
 };
 
@@ -76,15 +79,21 @@ async function handleRoomMakeSubmission(event : SubmitEvent){
     const form = event.currentTarget as HTMLFormElement
     const data = new FormData(form);
     const roomName : string = data.get("room-name") as string
-    const success = await addNewRoom(roomName);
-    if (success){
-        routeFunc("/chats");
+    console.log("Before addNewRoom:", currentChannel);
+    if (currentChannel != null){
+        const success = await addNewRoom(roomName, currentChannel);
+        if (success){
+            routeFunc("/chats");
+        }
     }
 };
 
 async function handleChangeRoom(event : Event){
     const selectedvalue = Number((event.target as HTMLSelectElement).value);
-    changeRoom(selectedvalue);
+    if (currentChannel != null){
+        changeRoom(selectedvalue, currentChannel);
+    }
+
 };
 
 async function handleEnterKey(chatInput : HTMLInputElement, event : KeyboardEvent){
@@ -103,11 +112,11 @@ function gotoNewChannel(){
 };
 
 function gotoNewRoom(){
-    routeToo("/rooms/new");
+    routeFunc("/rooms/new");
 };
 
 function gotoNewMember(){
-    routeToo("/channels/member/new");
+    routeFunc("/channels/member/new");
 };
 
 function routeToo(pageLoc:string){
@@ -127,14 +136,16 @@ function routeToo(pageLoc:string){
         case "/channels":{
             retrieveAvaliableChannels();
             const joinChannelButton = document.getElementById("join-channel-button") as HTMLButtonElement;
-            joinChannelButton.addEventListener("click", gotoChat)
+            joinChannelButton.addEventListener("click", () => gotoChat())
             const makeChannelButton = document.getElementById("new-channel-button") as HTMLButtonElement;
             makeChannelButton.addEventListener("click", gotoNewChannel)
             break;
         }
 
         case "/chats":{
-            populateRoomSelect(selectedChannelID as number)
+            if (currentChannel != null){
+                populateRoomSelect(currentChannel.channel_id as number)
+            }
             const chatInput = document.getElementById("chat-text-input") as HTMLInputElement;
 
             const enterMessageButton = document.getElementById("send-message-button") as HTMLButtonElement;

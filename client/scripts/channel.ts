@@ -1,12 +1,11 @@
 import { server } from "./commonImports";
 
-type Channel = {
-    CHANNEL_ID: number;
-    CHANNEL_NAME: string;
+export type Channel = {
+    channel_id: number;
+    channel_name: string;
 };
-
+export let currentChannel: Channel | null = null;;
 let channelList = [] as Channel[];
-export let selectedChannelID: number | null = null;
 
 export async function retrieveAvaliableChannels(){
     const container = document.getElementById("channel-list") as HTMLElement;
@@ -30,17 +29,18 @@ export async function retrieveAvaliableChannels(){
 function makeChannelButton(channel : Channel, container : HTMLElement){
     const div = document.createElement("div");
     div.className = "channel-button";
-    div.id = `${channel.CHANNEL_ID}`;
+    div.id = `${channel.channel_id}`;
     //in future proly should include things like name, desc, number of members
-    div.textContent = `${channel.CHANNEL_NAME}`;
+    div.textContent = `${channel.channel_name}`;
 
     div.addEventListener("click", () => {
-        if (selectedChannelID !== null) {
-            const strId = `${selectedChannelID}`;
+        if (currentChannel != null) {
+            const strId = `${currentChannel.channel_id}`;
             const lastSelected = document.getElementById(strId);
             lastSelected?.classList.remove("selected")
         }
-        selectedChannelID = channel.CHANNEL_ID;
+        currentChannel = channel;
+        console.log("current channel has been selected")
         div.classList.add("selected");
     })
 
@@ -52,7 +52,7 @@ export async function makeChannel(channelName : string){
     const res = await fetch(server + "/channels", {
         method : "POST",
         credentials : "include",
-        body: JSON.stringify({channelName : channelName}),
+        body: JSON.stringify({channel_name : channelName}),
         headers : {"Content-Type" : "application/json"}
     });
     const data = await res.json();

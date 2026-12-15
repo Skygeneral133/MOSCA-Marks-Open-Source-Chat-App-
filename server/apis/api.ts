@@ -32,7 +32,7 @@ function isMember(req: Request, res: Response, next: NextFunction){
     try {
         const user_id = req.user_id as number;
         const channel_id = Number(req.params.channel_id); 
-
+        console.log("We got to member")
         if (!isMemberOfChannel(user_id, channel_id)){
             returnMessage.code = 401
             returnMessage.message = "You aren't Authorized"
@@ -57,6 +57,7 @@ function isAdmin(req: Request, res: Response, next: NextFunction){
     try {
         const user_id = req.user_id as number;
         const channel_id = Number(req.params.channel_id); 
+        console.log("We got to admin")
         if (!isAdminOfChannel(user_id, channel_id)){
             returnMessage.code = 401
             returnMessage.message = "You aren't Authorized"

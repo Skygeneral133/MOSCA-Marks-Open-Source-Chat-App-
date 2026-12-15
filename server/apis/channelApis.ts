@@ -43,7 +43,7 @@ export function getChannels(request : Request, response: Response){
     response.status(returnMessage.code).json(returnMessage);
 };
 
-export function registerNewChannel(request : Request, response: Response){
+export async function registerNewChannel(request : Request, response: Response){
     // expects channel name
     const returnMessage : ChannelReturnMessage = {
         success: false,
@@ -63,8 +63,8 @@ export function registerNewChannel(request : Request, response: Response){
         VALUES (?,?)
         `);
         
-        const channelResult = statement.run(request.body.channel_name, request.user_id).lastInsertRowid;
-        statement2.run(channelResult, request.user_id);
+        const channelResult = await statement.run(request.body.channel_name, request.user_id).lastInsertRowid;
+        await statement2.run(channelResult, request.user_id);
 
         returnMessage.success = true;
         returnMessage.message = "You've been inserted into the shannel";
@@ -75,7 +75,7 @@ export function registerNewChannel(request : Request, response: Response){
     response.status(returnMessage.code).json(returnMessage);
 };
 
-export function deleteChannel(request : Request, response: Response){
+export async function deleteChannel(request : Request, response: Response){
     const returnMessage : ChannelReturnMessage ={
         success: false,
         message: "idfk what happened, LMFAO",
@@ -92,8 +92,8 @@ export function deleteChannel(request : Request, response: Response){
             DELETE FROM CHANNELS WHERE CHANNEL_ID = ?
         `);
         const channel_id = request.params.channel_id
-        statement.run(channel_id);
-        statement2.run(channel_id);
+        await statement.run(channel_id);
+        await statement2.run(channel_id);
 
         returnMessage.success = true;
         returnMessage.message = "its been deleted :P";
@@ -104,7 +104,7 @@ export function deleteChannel(request : Request, response: Response){
     response.status(returnMessage.code).json(returnMessage);
 };
 
-export function addNewMemberToChannel(request : Request, response: Response){
+export async function addNewMemberToChannel(request : Request, response: Response){
     const returnMessage : ChannelReturnMessage ={
         success: false,
         message: "idfk what happened, LMFAO",
@@ -124,7 +124,7 @@ export function addNewMemberToChannel(request : Request, response: Response){
         `);
         const channel_id = request.params.channel_id
 
-        statement.run(channel_id, user_id);
+        await statement.run(channel_id, user_id);
 
         returnMessage.success = true;
         returnMessage.message = "The User is in!";
@@ -136,7 +136,7 @@ export function addNewMemberToChannel(request : Request, response: Response){
     response.status(returnMessage.code).json(returnMessage);
 };
 
-export function removeMemberFromChannel(request : Request, response: Response){
+export async function removeMemberFromChannel(request : Request, response: Response){
     const returnMessage : ChannelReturnMessage ={
         success: false,
         message: "idfk what happened, LMFAO",
@@ -154,7 +154,7 @@ export function removeMemberFromChannel(request : Request, response: Response){
             DELETE FROM CHANNEL_MEMBERS WHERE CHANNEL_ID = ? AND USER_ID = ?
         `);
         const channel_id = request.params.channel_id
-        statement.run(channel_id, user_id)
+        await statement.run(channel_id, user_id)
 
         returnMessage.success = true;
         returnMessage.message = "That BASTARD HAS BEEN KICKED!";
