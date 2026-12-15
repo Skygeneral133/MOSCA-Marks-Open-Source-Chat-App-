@@ -18,6 +18,7 @@ export type cookieCheckReturn = {
 export function isMemberOfChannel(user_id : number, channel_id: number){
     let result = false;
     try {
+        console.log("we got here")
         const statement = db.prepare(`
             SELECT *
             FROM CHANNEL_MEMBERS
@@ -28,7 +29,7 @@ export function isMemberOfChannel(user_id : number, channel_id: number){
         if (data !== undefined){
             result = true;
         };
-
+        console.log("test")
     } catch (error) {
         console.error(error);
     }

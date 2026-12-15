@@ -26,15 +26,15 @@ export function getChatMessages( request : Request, response: Response){
 
     try {
         const statement = db.prepare(`
-        SELECT MESSAGES.MESSAGE_ID, USERS.USERNAME, MESSAGES.CONTENT, MESSAGES.TIMESTAMP
+        SELECT MESSAGES.MESSAGE_ID as message_id, USERS.USERNAME AS sender, MESSAGES.CONTENT AS content, MESSAGES.TIMESTAMP as timestamp
         FROM MESSAGES, USERS
         WHERE MESSAGES.ROOM_ID = ?
         AND MESSAGES.message_id < ?
         AND MESSAGES.SENDER = USERS.USER_ID
-        ORDER BY TIMESTAMP DESC
+        ORDER BY MESSAGES.MESSAGE_ID DESC
         LIMIT 50`);
 
-        const result = statement.all(request.body.roomid, request.body.lastMessageID) as chat[];
+        const result = statement.all( Number(request.params.room_id), Number(request.query.lastMessage_id)) as chat[];
         returnMessage.success = true;
         returnMessage.message = "Everything has been retrieve";
         returnMessage.code = 200;

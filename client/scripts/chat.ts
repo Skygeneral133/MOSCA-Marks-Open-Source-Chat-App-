@@ -1,11 +1,11 @@
 import { Channel, currentChannel } from "./channel";
 import { server, socket } from "./commonImports";
 
-let curOffset = 0;
+let curOffset = Number.MAX_SAFE_INTEGER;
 let curRoomID = 0;
 let messages = [] as chatMessage[];
 
-type chatMessage = {
+export type chatMessage = {
     message_id : number,
     sender : string,
     content : string,
@@ -20,6 +20,7 @@ type Room ={
 
 export function enterMessage(message: string) {
     console.log("new message has been entered")
+    console.log("Socket connected?", socket.connected);
     // app.post("/channels/:channel_id/:rooms/messages", isMember, postNewMessage);
     const container = document.getElementById("error-space") as HTMLElement;
     if (message.length > 1000){
@@ -31,7 +32,7 @@ export function enterMessage(message: string) {
         return;
     };
     // socket.on("newMessage", (room_id, message, callback) => sendMessage(socket, room_id, message, callback))
-    socket.emit("newMessage", curRoomID, message, logStuff);
+    socket.emit("newMessage", curRoomID, {content : message}, logStuff);
 };
 
 export function displayErrorMessage(container : HTMLElement, errorCode : number){
@@ -46,8 +47,6 @@ export function displayErrorMessage(container : HTMLElement, errorCode : number)
         };
     };
 };
-
-
 
 export async function populateRoomSelect(channel_id : number){
     // app.get("/channels/:channel_id/rooms", isMember, getRooms);
@@ -69,7 +68,7 @@ export async function populateRoomSelect(channel_id : number){
     // Automatically join the first room
     if (rooms.length > 0 && currentChannel != null) {
         roomSelector.value = String(rooms[0].room_id);
-
+        
         await changeRoom(rooms[0].room_id, currentChannel);
     }
 };
@@ -78,30 +77,46 @@ export async function getNewMessages(channel_id : number, room_id : number){
     console.log("get new emssages has been run")
     let newMessages: chatMessage[] = [];
         // app.get("/channels/:channel_id/:rooms/messages", isMember, getChatMessages);
-    const res = await fetch(server + "/channels/" + channel_id + "/" + room_id + "/messages", {
+        // request.body.room_id, request.body.lastMessage_id
+    const res = await fetch(server + "/channels/" + channel_id + "/" + room_id + `/messages?lastMessage_id=${curOffset}`, {
         method : "GET",
         credentials : "include",
-        headers : {"Content-Type" : "application/json"}
+        headers : {"Content-Type" : "application/json"},
     });
+
     const data = await res.json();
+
     console.log(data);
-    newMessages = data.chatList as chatMessage[];
-    messages = messages.concat(newMessages.reverse()) as chatMessage[];
-    curOffset = newMessages[newMessages.length-1].message_id;
+
+    //this is some voodoo that causes a lot of confusion, should probably make it simpler, anyway final result should have messages order from oldest at [0] to newest at [len-1]
+    // api returns with order newer at [0]
+    //first make it go with order [old -> new]
+    newMessages = (data.chatList as chatMessage[]).reverse();
+    if (newMessages.length === 0) return;
+
+    messages = newMessages.concat(messages)
+    curOffset = messages[0].message_id;
+
     const container = document.getElementById("content-area");
-    newMessages.forEach(element => {
-        container?.appendChild(makeMessageElement(element))
+    const fragment = document.createDocumentFragment();
+
+    newMessages.forEach(message => {
+        fragment.appendChild(makeMessageElement(message));
     });
+
+    container?.prepend(fragment);
 };
 
 export async function changeRoom(newRoom_id : number, currentChannel : Channel){
     console.log(`changeroom has been run, connected to ${newRoom_id}`)
     await socket.emitWithAck("leaveRoom", currentChannel.channel_id, curRoomID)
     // socket.on("leaveRoom", (channel_id, room_id, callback) => leaveRoom(socket, channel_id, room_id, callback));
+
     curRoomID = newRoom_id;
-    curOffset = 0;
+    curOffset = Number.MAX_SAFE_INTEGER;
     clearMessages();
     // socket.on("joinroom", (channel_id, room_id, callback) => joinRoom(socket, channel_id, room_id, callback));
+
     await socket.emitWithAck("joinRoom", currentChannel.channel_id, curRoomID);
     if (currentChannel.channel_id){
         await getNewMessages(currentChannel.channel_id, newRoom_id);
@@ -118,6 +133,7 @@ function clearMessages(){
 };
 
 function makeMessageElement(message: chatMessage) {
+    console.log(message)
     const messageElement = document.createElement("div");
     messageElement.className = "chat-message";
 
@@ -132,7 +148,6 @@ function makeMessageElement(message: chatMessage) {
     const timestampElement = document.createElement("div");
     timestampElement.className = "message-timestamp";
     timestampElement.textContent = new Date(message.timestamp).toLocaleString();
-
     messageElement.append(
         senderElement,
         contentElement,
@@ -175,5 +190,15 @@ function logStuff(message : string){
 // app.delete("/channels/:channel_id/:room_id", isMember, isAdmin, deleteRoom);
 // app.delete("/channels/:channel_id", isMember, isAdmin, deleteChannel);
 // app.delete("/channels/:channel_id/user", isMember, isAdmin, removeMemberFromChannel);
+export function receiveMessage(message : chatMessage){
+    console.log("Socket connected?", socket.connected);
+
+    console.log("newmessage received")
+    messages.push(message);
+    const container = document.getElementById("content-area")   ;
+    container?.appendChild(makeMessageElement(message))
+};
 
 
+//get new messsages
+//spawn new message at the top

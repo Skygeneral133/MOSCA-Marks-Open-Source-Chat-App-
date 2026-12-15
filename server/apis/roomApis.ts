@@ -102,6 +102,6 @@ export function getRoomByName(parentChannel: number, roomName : Text){
 
 export function getRoomParentChannel(room_id : number): number{
     const statement = db.prepare(`SELECT PARENT_CHANNEL FROM ROOMS WHERE ROOM_ID = ?`);
-    const parent = statement.get(room_id) as number;
-    return parent
+    const parent = statement.get(room_id) as { parent_channel: number };
+    return parent.parent_channel as number;
 }

@@ -46,38 +46,53 @@ function leaveRoom(socket: Socket, channel_id : number, room_id : number, callba
 };
 
 function sendMessage(socket: Socket, room_id : number, message : Message , callback : (success : string) => void) {
-
+    console.log("User ID:", socket.data.user_id);
+    console.log("Room ID:", room_id);
+    console.log("Parent Channel:", getRoomParentChannel(room_id));
     if (!isMemberOfChannel(socket.data.user_id, getRoomParentChannel(room_id))){
+        console.log("not authorized")
         return new Error("Not Authorized")
     }
 
     const strID = `${room_id}`;
+    console.log("STRID IS" + strID)
     const userName = getUsernameByUserID(socket.data.user_id);
+    console.log(userName)
     const timestamp = Date.now();
 
     if (userName == undefined){
+        console.log("username is undefined");
         return;
     };
-
-    const returnMessage : MessageExposed = {
-        senderName : userName,
-        content : message.content,
-        timestamp : timestamp
-    };
-
+    console.log("WE got here")
+    let returnMessage = {
+                message_id: 0,
+                sender: userName,
+                content: message.content,
+                timestamp
+            };
     try{
         const statement = db.prepare(`
             INSERT INTO MESSAGES (ROOM_ID, SENDER, CONTENT, TIMESTAMP) VALUES (?,?,?,?);
             `)
 
-        statement.run(room_id, socket.data.user_id, message.content, timestamp);
+        const result = statement.run(room_id, socket.data.user_id, message.content, timestamp);
+        console.log("WE got here2")
+        returnMessage = {
+            message_id: Number(result.lastInsertRowid),
+            sender: userName,
+            content: message.content,
+            timestamp
+        };
     }
     catch (error){
+        console.log("fuck you")
         callback("Fuck you");
         console.error(error);
         return;
     }
     callback("ok")
+    console.log("TIME TO EMIT HHEHEHEHEHEH")
     socket.nsp.to(strID).emit("newMessage", returnMessage);
 };
 

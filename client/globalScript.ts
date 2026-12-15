@@ -4,7 +4,8 @@ import "doodle.css/doodle.css";
 import "./style.css";
 import { register } from "./scripts/register";
 import { currentChannel, makeChannel, retrieveAvaliableChannels } from "./scripts/channel";
-import { addNewMemberToChannel, addNewRoom, changeRoom, enterMessage, getNewMessages, populateRoomSelect } from "./scripts/chat";
+import { addNewMemberToChannel, addNewRoom, changeRoom, enterMessage, getNewMessages, populateRoomSelect, receiveMessage, chatMessage } from "./scripts/chat";
+import { socket } from "./scripts/commonImports";
 
 
 //Takes in a route, must be a string thats in the dictionary of routes.ts
@@ -100,7 +101,8 @@ async function handleEnterKey(chatInput : HTMLInputElement, event : KeyboardEven
     if (event.key == "Enter" && !event.shiftKey){
         event.preventDefault();
         enterMessage(chatInput.value);
-    }
+        chatInput.value = "";
+    };
 }
 
 function gotoChat(){    
@@ -149,7 +151,11 @@ function routeToo(pageLoc:string){
             const chatInput = document.getElementById("chat-text-input") as HTMLInputElement;
 
             const enterMessageButton = document.getElementById("send-message-button") as HTMLButtonElement;
-            enterMessageButton?.addEventListener("click", () => enterMessage(chatInput.value));
+            enterMessageButton?.addEventListener("click", () => {
+                enterMessage(chatInput.value);
+                chatInput.value = ""
+            }
+            );
 
             const addNewMemberButton = document.getElementById("add-new-member") as HTMLButtonElement;
             addNewMemberButton?.addEventListener("click", gotoNewMember)
@@ -197,3 +203,18 @@ function routeToo(pageLoc:string){
 window.addEventListener("popstate", () => {routeFunc(window.location.pathname, false);});
 await routeFunc(window.location.pathname, false);
 
+socket.on("connect", () => {
+    console.log("Socket connected:", socket.id);
+});
+
+socket.on("disconnect", (reason) => {
+    console.log("Socket disconnected:", reason);
+});
+
+socket.on("connect_error", (error) => {
+    console.error("Socket connection error:", error.message);
+});
+
+socket.on("newMessage", (message: chatMessage) => {
+    receiveMessage(message);
+});
