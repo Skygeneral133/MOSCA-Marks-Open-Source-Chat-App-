@@ -1,7 +1,7 @@
 import type { Request, Response, NextFunction, Express } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { isMemberOfChannel, isAdminOfChannel } from './authorizationLogic';
-import { checkAuth, loginUser, registerNewUser } from './loginApis';
+import { checkAuth, loginUser, loginWithToken, registerNewUser } from './loginApis';
 import { addNewMemberToChannel, deleteChannel, getChannels, registerNewChannel, removeMemberFromChannel } from './channelApis';
 import { getRooms, registerNewRoom, deleteRoom } from './roomApis';
 import { getChatMessages, postNewMessage } from './chatApis';
@@ -76,6 +76,7 @@ export function bindApis(app : Express) {
     //public
     app.post("/user/new", authLimiter, registerNewUser);
     app.post("/user/login", authLimiter, loginUser);
+    app.get("/user/login", authLimiter, loginWithToken);
 
     //authentication wall
     app.use(checkAuth);

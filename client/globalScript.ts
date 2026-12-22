@@ -1,4 +1,4 @@
-import { login, showPassword} from "./scripts/login"
+import { checkForToken, login, showPassword} from "./scripts/login"
 import { routes } from "./scripts/routes";
 import "doodle.css/doodle.css";
 import "./style.css";
@@ -121,9 +121,13 @@ function gotoNewMember(){
     routeFunc("/channels/member/new");
 };
 
-function routeToo(pageLoc:string){
+async function routeToo(pageLoc:string){
     switch (pageLoc){
         case "/":{
+            if (await checkForToken()){
+                routeFunc("/channels")
+                return;
+            }
             const showPasswordButton = document.getElementById("show-password-button") as HTMLButtonElement;
             showPasswordButton.addEventListener("click", showPassword);
 

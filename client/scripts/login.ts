@@ -31,5 +31,14 @@ export function showPassword() {
     };
 };
 
+export async function checkForToken(){
+    const res = await fetch(server + "/user/login/token", {
+        method : "GET",
+        credentials : "include",
+    })
+    const data = await res.json();
+    return data.success;
+}
+
 // app.post("/user/login", authLimiter, loginUser);
 

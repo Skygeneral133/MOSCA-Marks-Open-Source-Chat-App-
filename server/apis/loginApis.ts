@@ -129,7 +129,27 @@ function createSessionToken(user_id : number, stayLogged: boolean){
     return sessionToken;
 };
 
-export async function checkAuth(request: Request, response :Response, next : NextFunction){
+export async function loginWithToken(request: Request, response : Response){
+    const returnMessage : loginReturnMessage = {
+        success : false ,
+        message : "no session token provided",
+        code : 401,
+        user_id : null
+    };
+
+    if (request.cookies?.session == undefined){
+        return response.status(returnMessage.code).json(returnMessage);
+    }
+    else if (checkTokenAuth(request.cookies?.session).valid == true){
+        returnMessage.success = true
+        returnMessage.message = "Session Token Accepted"
+        returnMessage.code = 200
+        returnMessage.user_id = checkTokenAuth(request.cookies?.session).user_id
+    }
+    response.status(returnMessage.code).json(returnMessage);
+}
+
+export async function checkAuth(request: Request, response : Response, next : NextFunction){
     const returnMessage : loginReturnMessage = {
         success : false ,
         message : "idfk what happened I'm ngl LMAOOOO",
