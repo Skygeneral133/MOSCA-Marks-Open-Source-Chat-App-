@@ -136,6 +136,19 @@ html, body {
 .message-content{
     overflow-wrap: anywhere;
 }
+.self-chat-message{
+    display: flex;
+    min-height: 1.5cm;
+    border: 1px solid black;
+    border-radius: 5px;
+    background-color: bisque;
+    flex-direction: column;
+    padding: 5px;
+    margin: 2px;
+    height: fit-content;
+    flex-shrink: 0;
+    text-align: right;
+}
 
 .chat-box-bottom {
     display: flex;

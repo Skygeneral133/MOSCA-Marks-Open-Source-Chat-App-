@@ -13,4 +13,3 @@ if its your first start, remember to download sqlite and make a database, then f
 
 TODO:
 IMPLEMENT BACK/ DELETE BUTTONS
-IMPLEMENT RETRIEVEING NEW MESSAGES WHEN THERE MORE THAN 50 MESSAGES, SCROLL UP AND CONTINUE

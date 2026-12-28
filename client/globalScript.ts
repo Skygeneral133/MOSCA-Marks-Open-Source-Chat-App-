@@ -6,6 +6,7 @@ import { register } from "./scripts/register";
 import { currentChannel, makeChannel, retrieveAvaliableChannels } from "./scripts/channel";
 import { addNewMemberToChannel, addNewRoom, changeRoom, enterMessage, getNewMessages, populateRoomSelect, receiveMessage, chatMessage } from "./scripts/chat";
 import { socket } from "./scripts/commonImports";
+import { server } from "../client/scripts/commonImports";
 
 
 //Takes in a route, must be a string thats in the dictionary of routes.ts
@@ -152,6 +153,9 @@ async function routeToo(pageLoc:string){
             if (currentChannel != null){
                 populateRoomSelect(currentChannel.channel_id as number)
             }
+            else{
+                routeFunc("/channels")
+            }
             const chatInput = document.getElementById("chat-text-input") as HTMLInputElement;
 
             const enterMessageButton = document.getElementById("send-message-button") as HTMLButtonElement;
@@ -171,6 +175,14 @@ async function routeToo(pageLoc:string){
             roomSelect.addEventListener("change", handleChangeRoom);
 
             chatInput.addEventListener("keydown", (event: KeyboardEvent) =>{handleEnterKey(chatInput, event)})
+
+            const messageContainer = document.getElementById("content-area") as HTMLElement;
+
+            messageContainer.addEventListener("scroll", async () => {
+                if (messageContainer.scrollTop <= 100 && currentChannel != null) {
+                    await getNewMessages(currentChannel.channel_id, Number(roomSelect.value));
+                }
+            });
             break;
         }
 

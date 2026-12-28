@@ -1,5 +1,10 @@
 import { db } from '../server';
-
+import type { Request, Response, NextFunction, Express } from 'express';
+type userReturnMessage = {
+    code : number,
+    username : string,
+    user_id : number
+};
 
 export function getUserIDbyUsername(username :string){
     const statement = db.prepare(`
@@ -21,6 +26,19 @@ export function getUsernameByUserID(user_id : number){
     return result?.username;
 }
 
-export function getUserIDByToken(token : string){
-    
-}
+export function getSelf(req: Request, res :Response){
+    const userReturnMessage : userReturnMessage = {
+        code: 404,
+        username: "blank",
+        user_id: 6767676767
+    }
+    try{
+        userReturnMessage.code = 200
+        userReturnMessage.user_id = req.user_id as number;
+        userReturnMessage.username = getUsernameByUserID(userReturnMessage.user_id) as string;
+    }
+    catch (error : any) {
+        console.error(error)
+    };
+    res.status(userReturnMessage.code).json(userReturnMessage)
+};

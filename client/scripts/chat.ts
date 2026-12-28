@@ -4,6 +4,11 @@ import { server, socket } from "./commonImports";
 let curOffset = Number.MAX_SAFE_INTEGER;
 let curRoomID = 0;
 let messages = [] as chatMessage[];
+let isLoadingMessages = false;
+let hasMoreMessages = true;
+let username : string;
+let user_id : number;
+let userPromise: Promise<{ username: string; user_id: number }> | null = null;
 
 export type chatMessage = {
     message_id : number,
@@ -19,8 +24,6 @@ type Room ={
 };
 
 export function enterMessage(message: string) {
-    console.log("new message has been entered")
-    console.log("Socket connected?", socket.connected);
     // app.post("/channels/:channel_id/:rooms/messages", isMember, postNewMessage);
     const container = document.getElementById("error-space") as HTMLElement;
     if (message.length > 1000){
@@ -74,44 +77,62 @@ export async function populateRoomSelect(channel_id : number){
 };
 
 export async function getNewMessages(channel_id : number, room_id : number){
-    console.log("get new emssages has been run")
+    if (isLoadingMessages || !hasMoreMessages) return;
+    isLoadingMessages = true;
     let newMessages: chatMessage[] = [];
         // app.get("/channels/:channel_id/:rooms/messages", isMember, getChatMessages);
         // request.body.room_id, request.body.lastMessage_id
-    const res = await fetch(server + "/channels/" + channel_id + "/" + room_id + `/messages?lastMessage_id=${curOffset}`, {
-        method : "GET",
-        credentials : "include",
-        headers : {"Content-Type" : "application/json"},
-    });
 
-    const data = await res.json();
+    try {
+        const res = await fetch(server + "/channels/" + channel_id + "/" + room_id + `/messages?lastMessage_id=${curOffset}`, {
+            method : "GET",
+            credentials : "include",
+            headers : {"Content-Type" : "application/json"},
+        });
 
-    console.log(data);
+        const data = await res.json();
 
-    //this is some voodoo that causes a lot of confusion, should probably make it simpler, anyway final result should have messages order from oldest at [0] to newest at [len-1]
-    // api returns with order newer at [0]
-    //first make it go with order [old -> new]
-    newMessages = (data.chatList as chatMessage[]).reverse();
-    if (newMessages.length === 0) return;
+        // api returns with order newer at [0]
+        //first make it go with order [old -> new]
+        newMessages = (data.chatList as chatMessage[]).reverse();
+        if (newMessages.length < 50) hasMoreMessages = false;
+        if (newMessages.length === 0) return;
+        messages = newMessages.concat(messages)
+        curOffset = messages[0].message_id;
 
-    messages = newMessages.concat(messages)
-    curOffset = messages[0].message_id;
+        const container = document.getElementById("content-area");
+        if (!container) return;
+        const fragment = document.createDocumentFragment();
+        const previousHeight = container.scrollHeight;
+        const previousScrollTop = container.scrollTop;
 
-    const container = document.getElementById("content-area");
-    const fragment = document.createDocumentFragment();
+        const elements = await Promise.all(
+            newMessages.map(message => makeMessageElement(message))
+        );
 
-    newMessages.forEach(message => {
-        fragment.appendChild(makeMessageElement(message));
-    });
+        elements.forEach(element => {
+            fragment.appendChild(element);
+        });
 
-    container?.prepend(fragment);
+
+        container?.prepend(fragment);
+        container.scrollTop = previousScrollTop + (container.scrollHeight - previousHeight);
+    }
+    catch (error){
+        console.error("Failed to load messages:", error);
+    }
+    finally{
+        isLoadingMessages = false;
+    }
+
 };
-
+    
 export async function changeRoom(newRoom_id : number, currentChannel : Channel){
     console.log(`changeroom has been run, connected to ${newRoom_id}`)
     await socket.emitWithAck("leaveRoom", currentChannel.channel_id, curRoomID)
     // socket.on("leaveRoom", (channel_id, room_id, callback) => leaveRoom(socket, channel_id, room_id, callback));
-
+    hasMoreMessages = true;
+    isLoadingMessages = false;
     curRoomID = newRoom_id;
     curOffset = Number.MAX_SAFE_INTEGER;
     clearMessages();
@@ -120,8 +141,32 @@ export async function changeRoom(newRoom_id : number, currentChannel : Channel){
     await socket.emitWithAck("joinRoom", currentChannel.channel_id, curRoomID);
     if (currentChannel.channel_id){
         await getNewMessages(currentChannel.channel_id, newRoom_id);
+        const container = document.getElementById("content-area");
+
+        if (container) {
+            container.scrollTop = container.scrollHeight;
+        }
     };
 };
+
+export async function whoAmI(){
+    if (userPromise !== null) {
+        return userPromise;
+    }
+    userPromise = (async() => {
+        const res = await fetch(server + "/user", {
+            method : "GET",
+            credentials : "include",
+        })
+        const data = await res.json();
+        username= data.username;
+        user_id = data.user_id;
+        return {username, user_id};
+    })()
+
+    return userPromise
+}
+
 
 function clearMessages(){
     messages = [];
@@ -132,18 +177,27 @@ function clearMessages(){
     }
 };
 
-function makeMessageElement(message: chatMessage) {
-    console.log(message)
+async function makeMessageElement(message: chatMessage) {
+    const { username } = await whoAmI();
     const messageElement = document.createElement("div");
-    messageElement.className = "chat-message";
 
     const senderElement = document.createElement("div");
-    senderElement.className = "message-sender";
     senderElement.textContent = message.sender;
 
     const contentElement = document.createElement("div");
-    contentElement.className = "message-content";
     contentElement.textContent = message.content;
+
+    if (message.sender == username){
+        messageElement.className = "self-chat-message";
+        senderElement.className = "message-sender";
+        contentElement.className = "message-content";
+    }
+    else{
+        messageElement.className = "chat-message";
+        senderElement.className = "message-sender";
+        contentElement.className = "message-content";
+    }
+
 
     const timestampElement = document.createElement("div");
     timestampElement.className = "message-timestamp";
@@ -190,13 +244,16 @@ function logStuff(message : string){
 // app.delete("/channels/:channel_id/:room_id", isMember, isAdmin, deleteRoom);
 // app.delete("/channels/:channel_id", isMember, isAdmin, deleteChannel);
 // app.delete("/channels/:channel_id/user", isMember, isAdmin, removeMemberFromChannel);
-export function receiveMessage(message : chatMessage){
+export async function receiveMessage(message : chatMessage){
     console.log("Socket connected?", socket.connected);
 
     console.log("newmessage received")
     messages.push(message);
     const container = document.getElementById("content-area")   ;
-    container?.appendChild(makeMessageElement(message))
+    container?.appendChild(await makeMessageElement(message))
+    if (container) {
+        container.scrollTop = container.scrollHeight;
+    }
 };
 
 

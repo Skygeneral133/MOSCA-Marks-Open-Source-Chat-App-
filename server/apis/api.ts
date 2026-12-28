@@ -5,6 +5,7 @@ import { checkAuth, loginUser, loginWithToken, registerNewUser } from './loginAp
 import { addNewMemberToChannel, deleteChannel, getChannels, registerNewChannel, removeMemberFromChannel } from './channelApis';
 import { getRooms, registerNewRoom, deleteRoom } from './roomApis';
 import { getChatMessages, postNewMessage } from './chatApis';
+import { getSelf } from './userApis';
 
 const internalLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
@@ -76,7 +77,7 @@ export function bindApis(app : Express) {
     //public
     app.post("/user/new", authLimiter, registerNewUser);
     app.post("/user/login", authLimiter, loginUser);
-    app.get("/user/login", authLimiter, loginWithToken);
+    app.get("/user/login/token", authLimiter, loginWithToken);
 
     //authentication wall
     app.use(checkAuth);
@@ -84,6 +85,7 @@ export function bindApis(app : Express) {
 
     //general user area
     app.get("/channels", getChannels);
+    app.get("/user", getSelf);
     app.post("/channels", registerNewChannel);
 
     //authorized user area
