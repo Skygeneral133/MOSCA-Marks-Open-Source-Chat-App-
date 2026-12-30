@@ -6,7 +6,6 @@ import { register } from "./scripts/register";
 import { currentChannel, makeChannel, retrieveAvaliableChannels } from "./scripts/channel";
 import { addNewMemberToChannel, addNewRoom, changeRoom, enterMessage, getNewMessages, populateRoomSelect, receiveMessage, chatMessage } from "./scripts/chat";
 import { socket } from "./scripts/commonImports";
-import { server } from "../client/scripts/commonImports";
 
 
 //Takes in a route, must be a string thats in the dictionary of routes.ts
